@@ -25,9 +25,15 @@ import { xyxyToCoverLayoutRect } from "../utils/cover-box-layout";
 
 export type ResultsScreenProps = NativeStackScreenProps<RootStackParamList, "Results">;
 
+/** Distinguishes duplicate ICDAS classes on different regions (same code, different confidence). */
+interface ResultLabelSelection {
+  yoloClass: number;
+  confidence: number;
+}
+
 export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.ReactElement => {
   const { uri, predictions, modelError, rawBoxes, sourceImageWidth, sourceImageHeight } = route.params;
-  const [modalClass, setModalClass] = useState<number | null>(null);
+  const [modalSelection, setModalSelection] = useState<ResultLabelSelection | null>(null);
   const [thumbLayout, setThumbLayout] = useState({ w: 0, h: 0 });
   const [naturalSize, setNaturalSize] = useState({ w: 0, h: 0 });
 
@@ -40,7 +46,8 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
     [displayBoxes],
   );
 
-  const info = modalClass !== null ? ICDAS_CLASS_INDEX[modalClass] : null;
+  const info =
+    modalSelection !== null ? ICDAS_CLASS_INDEX[modalSelection.yoloClass] : null;
   const hasThumbMetrics =
     thumbLayout.w > 0 && thumbLayout.h > 0 && overlayNaturalW > 0 && overlayNaturalH > 0;
 
@@ -96,7 +103,9 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
               return (
                 <Pressable
                   key={`raw-box-${index}-${row.yoloClass}-${row.confidence}`}
-                  onPress={() => setModalClass(row.yoloClass)}
+                  onPress={() =>
+                    setModalSelection({ yoloClass: row.yoloClass, confidence: row.confidence })
+                  }
                   style={[
                     styles.boxOverlay,
                     {
@@ -138,14 +147,17 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
           const detailLine = icdasCodeConfLabel(p.icdasCode, p.confidence);
           return (
             <Pressable
-              key={`chip-${chipIndex}-${p.yoloClass}`}
-              onPress={() => setModalClass(p.yoloClass)}
+              key={`chip-${chipIndex}-${p.yoloClass}-${p.confidence}`}
+              onPress={() => setModalSelection({ yoloClass: p.yoloClass, confidence: p.confidence })}
               style={[styles.chip, { borderColor: meta.colorHex }]}
               accessibilityRole="button"
               accessibilityLabel={`${bucketRangeLabel(p.bucket)}, ${detailLine}`}
             >
               <Text style={[styles.chipTitle, { color: meta.colorHex }]}>{bucketRangeLabel(p.bucket)}</Text>
-              <Text style={styles.chipSub}>{detailLine}</Text>
+              <Text style={styles.chipSub}>ICDAS {p.icdasCode}</Text>
+              <Text style={[styles.chipConf, { color: meta.colorHex }]}>
+                {(p.confidence * 100).toFixed(1)}% conf.
+              </Text>
 
             </Pressable>
 
@@ -164,14 +176,22 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
 
       </Pressable>
 
-      <Modal visible={info !== null} transparent animationType="fade" onRequestClose={() => setModalClass(null)}>
+      <Modal
+        visible={info !== null && modalSelection !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalSelection(null)}
+      >
 
-        <Pressable style={styles.modalBackdrop} onPress={() => setModalClass(null)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setModalSelection(null)}>
           <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            {info ? (
+            {info && modalSelection ? (
               <>
                 <Text style={[styles.modalTitle, { color: info.colorHex }]}>{info.detailTitle}</Text>
                 <Text style={styles.modalBucket}>{bucketRangeLabel(info.severityBucket)}</Text>
+                <Text style={[styles.modalConf, { color: info.colorHex }]}>
+                  {icdasCodeConfLabel(info.icdasCode, modalSelection.confidence)}
+                </Text>
                 {info.detailLines.map((line, i) => (
                   <Text key={i} style={styles.modalP}>
                     {line}
@@ -182,7 +202,7 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
                 <Text style={styles.modalWarn}>
                   Educational summary only — not definitive diagnosis. Confirm with a dentist.
                 </Text>
-                <Pressable onPress={() => setModalClass(null)} style={styles.modalClose} accessibilityRole="button">
+                <Pressable onPress={() => setModalSelection(null)} style={styles.modalClose} accessibilityRole="button">
 
                   <Text style={styles.modalCloseText}>Close</Text>
 
@@ -344,6 +364,8 @@ const styles = StyleSheet.create({
 
   chipSub: { color: "#cbd5e1", marginTop: 6, fontSize: 14, fontWeight: "500" },
 
+  chipConf: { marginTop: 6, fontSize: 15, fontWeight: "700" },
+
   newBtn: {
 
     backgroundColor: "#2563eb",
@@ -382,7 +404,9 @@ const styles = StyleSheet.create({
 
   modalTitle: { fontSize: 20, fontWeight: "700", marginBottom: 6 },
 
-  modalBucket: { color: "#cbd5e1", marginBottom: 12, fontWeight: "500" },
+  modalBucket: { color: "#cbd5e1", marginBottom: 8, fontWeight: "500" },
+
+  modalConf: { fontSize: 17, fontWeight: "700", marginBottom: 14 },
 
   modalP: { color: "#e2e8f0", lineHeight: 22, marginBottom: 10, fontSize: 15 },
 

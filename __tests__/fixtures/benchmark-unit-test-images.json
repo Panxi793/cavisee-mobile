@@ -1,0 +1,332 @@
+{
+  "dataset_root": "C:/Users/Anton/Desktop/UP/Thesis/Annotated_Dataset/Benchmarking_Dataset_80_20",
+  "yolo_class_to_icdas": {
+    "0": 1,
+    "1": 2,
+    "2": 3,
+    "3": 4,
+    "4": 5,
+    "5": 6
+  },
+  "criteria": {
+    "ten_images": true,
+    "union_covers_yolo_classes_0_to_5": true,
+    "has_image_with_5_plus_boxes": true,
+    "has_image_with_many_same_class_boxes": true
+  },
+  "highlighted": {
+    "five_plus_boxes": {
+      "stem": "anonymous_003-007-1386-00_1733813520372_Frontal_View",
+      "image": "valid/images/anonymous_003-007-1386-00_1733813520372_Frontal_View.jpg",
+      "n_boxes": 13,
+      "class_counts": {
+        "0": 13
+      }
+    },
+    "many_same_class": {
+      "stem": "anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View",
+      "image": "valid/images/anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View.jpg",
+      "n_boxes": 12,
+      "max_same_class": 11,
+      "class_counts": {
+        "0": 1,
+        "1": 11
+      }
+    }
+  },
+  "images": [
+    {
+      "index": 1,
+      "stem": "anonymous_003-007-1386-00_1733813520372_Frontal_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-007-1386-00_1733813520372_Frontal_View.jpg",
+      "labels": "valid/annotations/anonymous_003-007-1386-00_1733813520372_Frontal_View.txt",
+      "yolo_classes": [
+        0
+      ],
+      "icdas_codes": [
+        1
+      ],
+      "n_boxes": 13,
+      "class_counts": {
+        "0": 13
+      },
+      "max_boxes_single_class": 13,
+      "roles": [
+        "five_plus_boxes",
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 2,
+      "stem": "anonymous-mandibularView-1727270866811",
+      "split": "valid",
+      "image": "valid/images/anonymous-mandibularView-1727270866811.jpg",
+      "labels": "valid/annotations/anonymous-mandibularView-1727270866811.txt",
+      "yolo_classes": [
+        2,
+        3,
+        5
+      ],
+      "icdas_codes": [
+        3,
+        4,
+        6
+      ],
+      "n_boxes": 12,
+      "class_counts": {
+        "2": 2,
+        "3": 1,
+        "5": 9
+      },
+      "max_boxes_single_class": 9,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 3,
+      "stem": "anonymous_003-008-1203-01_1732790749679_Right_Lateral_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-008-1203-01_1732790749679_Right_Lateral_View.jpg",
+      "labels": "valid/annotations/anonymous_003-008-1203-01_1732790749679_Right_Lateral_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 12,
+      "class_counts": {
+        "0": 3,
+        "1": 3,
+        "2": 4,
+        "3": 2
+      },
+      "max_boxes_single_class": 4,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 4,
+      "stem": "anonymous_003-007-1059-01_1731392005920_Mandibular_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-007-1059-01_1731392005920_Mandibular_View.jpg",
+      "labels": "valid/annotations/anonymous_003-007-1059-01_1731392005920_Mandibular_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        4,
+        5
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        5,
+        6
+      ],
+      "n_boxes": 4,
+      "class_counts": {
+        "0": 1,
+        "1": 1,
+        "4": 1,
+        "5": 1
+      },
+      "max_boxes_single_class": 1,
+      "roles": []
+    },
+    {
+      "index": 5,
+      "stem": "anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View.jpg",
+      "labels": "valid/annotations/anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View.txt",
+      "yolo_classes": [
+        0,
+        1
+      ],
+      "icdas_codes": [
+        1,
+        2
+      ],
+      "n_boxes": 12,
+      "class_counts": {
+        "0": 1,
+        "1": 11
+      },
+      "max_boxes_single_class": 11,
+      "roles": [
+        "many_same_class",
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 6,
+      "stem": "anonymous_003-008-857-01_1730199751150_Maxillary_Occlusal_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-008-857-01_1730199751150_Maxillary_Occlusal_View.jpg",
+      "labels": "valid/annotations/anonymous_003-008-857-01_1730199751150_Maxillary_Occlusal_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 9,
+      "class_counts": {
+        "0": 2,
+        "1": 1,
+        "2": 1,
+        "3": 5
+      },
+      "max_boxes_single_class": 5,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 7,
+      "stem": "anonymous_003_007_419_00_1728451706078_Mandibular_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003_007_419_00_1728451706078_Mandibular_View.jpg",
+      "labels": "valid/annotations/anonymous_003_007_419_00_1728451706078_Mandibular_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 9,
+      "class_counts": {
+        "0": 2,
+        "1": 3,
+        "2": 3,
+        "3": 1
+      },
+      "max_boxes_single_class": 3,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 8,
+      "stem": "anonymous_003-008-743-00_1729599647750_Maxillary_Occlusal_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-008-743-00_1729599647750_Maxillary_Occlusal_View.jpg",
+      "labels": "valid/annotations/anonymous_003-008-743-00_1729599647750_Maxillary_Occlusal_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 8,
+      "class_counts": {
+        "0": 4,
+        "1": 1,
+        "2": 2,
+        "3": 1
+      },
+      "max_boxes_single_class": 4,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 9,
+      "stem": "anonymous_003-007-837-00_1730101031010_Mandibular_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-007-837-00_1730101031010_Mandibular_View.jpg",
+      "labels": "valid/annotations/anonymous_003-007-837-00_1730101031010_Mandibular_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 6,
+      "class_counts": {
+        "0": 1,
+        "1": 3,
+        "2": 1,
+        "3": 1
+      },
+      "max_boxes_single_class": 3,
+      "roles": [
+        "high_box_count"
+      ]
+    },
+    {
+      "index": 10,
+      "stem": "anonymous_003-008-1390-00_1733825468008_Mandibular_View",
+      "split": "valid",
+      "image": "valid/images/anonymous_003-008-1390-00_1733825468008_Mandibular_View.jpg",
+      "labels": "valid/annotations/anonymous_003-008-1390-00_1733825468008_Mandibular_View.txt",
+      "yolo_classes": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "icdas_codes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "n_boxes": 6,
+      "class_counts": {
+        "0": 1,
+        "1": 1,
+        "2": 3,
+        "3": 1
+      },
+      "max_boxes_single_class": 3,
+      "roles": [
+        "high_box_count"
+      ]
+    }
+  ],
+  "stats": {
+    "total_annotated_images": 2729,
+    "union_icdas_codes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  }
+}

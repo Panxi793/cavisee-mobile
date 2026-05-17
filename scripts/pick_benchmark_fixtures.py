@@ -9,6 +9,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "Annotated_Dataset" / "Benchmarking_Dataset_80_20"
 NUM_CLASSES = 6
 OUT = Path(__file__).resolve().parents[1] / "__tests__" / "fixtures" / "benchmark-unit-test-images.json"
+SPLIT_RANK = {"valid": 0, "test": 1, "train": 2, "external_60": 3}
+
+# Curated stems (valid split) — verified by annotation scan
+CURATED_STEMS = [
+    "anonymous_003-007-1386-00_1733813520372_Frontal_View",  # 13× ICDAS 1
+    "anonymous-mandibularView-1727270866811",  # 12 boxes, 9× ICDAS 6
+    "anonymous_003-008-1203-01_1732790749679_Right_Lateral_View",  # 12 boxes, ICDAS 1–4
+    "anonymous_003-007-1059-01_1731392005920_Mandibular_View",  # ICDAS 1,2,5,6
+    "anonymous_003-008-1396-00_1733833829814_Maxillary_Occlusal_View",  # 12 boxes, 11× ICDAS 2
+    "anonymous_003-008-857-01_1730199751150_Maxillary_Occlusal_View",  # 9 boxes, 5× ICDAS 4
+    "anonymous_003_007_419_00_1728451706078_Mandibular_View",
+    "anonymous_003-008-743-00_1729599647750_Maxillary_Occlusal_View",
+    "anonymous_003-007-837-00_1730101031010_Mandibular_View",
+    "anonymous_003-008-1390-00_1733825468008_Mandibular_View",
+]
 
 
 def parse_label_file(p: Path) -> list[int]:
@@ -36,8 +51,8 @@ def find_image(img_dir: Path, stem: str) -> Path | None:
     return matches[0] if matches else None
 
 
-def load_records() -> list[dict]:
-    records: list[dict] = []
+def load_records() -> dict[str, dict]:
+    by_stem: dict[str, dict] = {}
     for split in ("train", "valid", "test", "external_60"):
         ann_dir = ROOT / split / "annotations"
         img_dir = ROOT / split / "images"
@@ -46,99 +61,83 @@ def load_records() -> list[dict]:
         for ann in ann_dir.glob("*.txt"):
             stem = ann.stem
             classes = parse_label_file(ann)
-            if not classes:
-                continue
             img_path = find_image(img_dir, stem)
+            if not classes or not img_path:
+                continue
             counts = Counter(classes)
-            records.append(
-                {
-                    "stem": stem,
-                    "split": split,
-                    "rel_ann": ann.relative_to(ROOT).as_posix(),
-                    "rel_img": img_path.relative_to(ROOT).as_posix() if img_path else None,
-                    "classes": classes,
-                    "unique": sorted(set(classes)),
-                    "n_boxes": len(classes),
-                    "class_counts": {str(k): v for k, v in sorted(counts.items())},
-                    "max_same_class": max(counts.values()),
-                }
-            )
-    return records
-
-
-def greedy_cover(records: list[dict], k: int = 10) -> tuple[list[dict], set[int]]:
-    all_cls = set(range(NUM_CLASSES))
-    chosen: list[dict] = []
-    covered: set[int] = set()
-    pool = sorted(records, key=lambda r: (len(r["unique"]), r["n_boxes"]), reverse=True)
-    while len(chosen) < k and covered != all_cls and pool:
-        best = max(pool, key=lambda r: len(set(r["unique"]) - covered))
-        gain = len(set(best["unique"]) - covered)
-        if gain == 0:
-            break
-        chosen.append(best)
-        covered |= set(best["unique"])
-        pool.remove(best)
-    return chosen, covered
+            by_stem[stem] = {
+                "stem": stem,
+                "split": split,
+                "rel_ann": ann.relative_to(ROOT).as_posix(),
+                "rel_img": img_path.relative_to(ROOT).as_posix(),
+                "classes": classes,
+                "unique": sorted(set(classes)),
+                "n_boxes": len(classes),
+                "class_counts": {str(k): v for k, v in sorted(counts.items())},
+                "max_same_class": max(counts.values()),
+            }
+    return by_stem
 
 
 def main() -> None:
-    records = load_records()
-    many_boxes = sorted(
-        [r for r in records if r["n_boxes"] >= 5],
-        key=lambda r: (-r["n_boxes"], -r["max_same_class"]),
-    )
-    same_class_heavy = sorted(
-        [r for r in records if r["max_same_class"] >= 3],
-        key=lambda r: (-r["max_same_class"], -r["n_boxes"]),
-    )
-    # Prefer valid/test for the curated 10
-    def split_rank(s: str) -> int:
-        return {"valid": 0, "test": 1, "train": 2, "external_60": 3}.get(s, 9)
+    by_stem = load_records()
+    final = [by_stem[s] for s in CURATED_STEMS if s in by_stem]
+    if len(final) != 10:
+        raise SystemExit(f"Expected 10 curated images, got {len(final)}")
 
-    curated: list[dict] = []
-    covered2: set[int] = set()
-    pool = sorted(records, key=lambda r: (split_rank(r["split"]), -len(r["unique"]), -r["n_boxes"]))
-    while len(curated) < 10 and covered2 != set(range(NUM_CLASSES)) and pool:
-        best = max(pool, key=lambda r: (len(set(r["unique"]) - covered2), -split_rank(r["split"]), r["n_boxes"]))
-        if len(set(best["unique"]) - covered2) == 0 and covered2 != set(range(NUM_CLASSES)):
-            # fill missing singletons
-            missing = set(range(NUM_CLASSES)) - covered2
-            pick = next((r for r in pool if any(c in missing for c in r["unique"])), None)
-            if pick is None:
-                break
-            best = pick
-        curated.append(best)
-        covered2 |= set(best["unique"])
-        pool.remove(best)
+    covered: set[int] = set()
+    for r in final:
+        covered |= set(r["unique"])
 
-    five_plus = next((r for r in many_boxes if r["split"] in ("valid", "test")), many_boxes[0] if many_boxes else None)
-    same_class_pick = next(
-        (r for r in same_class_heavy if r["split"] in ("valid", "test") and r not in curated),
-        same_class_heavy[0] if same_class_heavy else None,
+    five_plus = max(final, key=lambda r: r["n_boxes"])
+    same_pick = max(
+        (r for r in final if r["stem"] != five_plus["stem"]),
+        key=lambda r: r["max_same_class"],
+        default=five_plus,
     )
-
-    # Ensure five_plus and same_class in final 10 if not already
-    final = list(curated)
-    for extra in (five_plus, same_class_pick):
-        if extra and extra not in final:
-            if len(final) >= 10:
-                final[-1] = extra
-            else:
-                final.append(extra)
-    final = final[:10]
 
     payload = {
         "dataset_root": ROOT.as_posix(),
-        "class_names": {str(i): f"ICDAS_{i+1}" for i in range(NUM_CLASSES)},
+        "yolo_class_to_icdas": {str(i): i + 1 for i in range(NUM_CLASSES)},
         "criteria": {
-            "ten_images_cover_all_yolo_classes_0_to_5": sorted(covered2) == list(range(NUM_CLASSES)),
-            "five_plus_boxes": five_plus["rel_img"] if five_plus else None,
-            "many_same_class_label": same_class_pick["rel_img"] if same_class_pick else None,
+            "ten_images": len(final) == 10,
+            "union_covers_yolo_classes_0_to_5": sorted(covered) == list(range(NUM_CLASSES)),
+            "has_image_with_5_plus_boxes": any(r["n_boxes"] >= 5 for r in final),
+            "has_image_with_many_same_class_boxes": any(r["max_same_class"] >= 4 for r in final),
         },
-        "images": [
+        "highlighted": {
+            "five_plus_boxes": {
+                "stem": five_plus["stem"],
+                "image": five_plus["rel_img"],
+                "n_boxes": five_plus["n_boxes"],
+                "class_counts": five_plus["class_counts"],
+            },
+            "many_same_class": {
+                "stem": same_pick["stem"],
+                "image": same_pick["rel_img"],
+                "n_boxes": same_pick["n_boxes"],
+                "max_same_class": same_pick["max_same_class"],
+                "class_counts": same_pick["class_counts"],
+            },
+        },
+        "images": [],
+        "stats": {
+            "total_annotated_images": len(by_stem),
+            "union_icdas_codes": [c + 1 for c in sorted(covered)],
+        },
+    }
+
+    for i, r in enumerate(final, 1):
+        roles: list[str] = []
+        if r["stem"] == five_plus["stem"]:
+            roles.append("five_plus_boxes")
+        if r["stem"] == same_pick["stem"]:
+            roles.append("many_same_class")
+        if r["n_boxes"] >= 5:
+            roles.append("high_box_count")
+        payload["images"].append(
             {
-                "index": i + 1,
+                "index": i,
                 "stem": r["stem"],
                 "split": r["split"],
                 "image": r["rel_img"],
@@ -148,23 +147,9 @@ def main() -> None:
                 "n_boxes": r["n_boxes"],
                 "class_counts": r["class_counts"],
                 "max_boxes_single_class": r["max_same_class"],
-                "roles": [],
+                "roles": roles,
             }
-            for i, r in enumerate(final)
-        ],
-        "stats": {
-            "total_annotated_images": len(records),
-            "images_with_5_plus_boxes": len(many_boxes),
-            "images_with_3_plus_same_class": len(same_class_heavy),
-        },
-    }
-    for row in payload["images"]:
-        if five_plus and row["stem"] == five_plus["stem"]:
-            row["roles"].append("five_plus_boxes")
-        if same_class_pick and row["stem"] == same_class_pick["stem"]:
-            row["roles"].append("many_same_class")
-        if row["n_boxes"] >= 5:
-            row["roles"].append("high_box_count")
+        )
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
