@@ -1,7 +1,7 @@
 import React from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import { SPLASH_BRAND_BG, splashLogoSource } from "../constants/brand";
+import { brandLogoSource, SPLASH_BRAND_BG } from "../constants/brand";
 
 export interface BrandedLoadingViewProps {
   message?: string;
@@ -13,11 +13,15 @@ export const BrandedLoadingView = ({
   message,
   submessage,
   showSpinner = true,
-}: BrandedLoadingViewProps): React.ReactElement => (
+}: BrandedLoadingViewProps): React.ReactElement => {
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const logoSize = Math.min(screenW * 0.82, screenH * 0.32, 480);
+
+  return (
   <View style={styles.root} accessibilityRole="progressbar">
     <Image
-      source={splashLogoSource}
-      style={styles.logo}
+      source={brandLogoSource}
+      style={{ width: logoSize, height: logoSize }}
       resizeMode="contain"
       accessibilityIgnoresInvertColors
       accessibilityLabel="CaviSee"
@@ -26,7 +30,8 @@ export const BrandedLoadingView = ({
     {message ? <Text style={styles.message}>{message}</Text> : null}
     {submessage ? <Text style={styles.sub}>{submessage}</Text> : null}
   </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   root: {
@@ -35,11 +40,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: SPLASH_BRAND_BG,
     padding: 28,
-  },
-  logo: {
-    width: "72%",
-    maxWidth: 300,
-    height: 220,
   },
   spinner: {
     marginTop: 28,

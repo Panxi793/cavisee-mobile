@@ -1,4 +1,5 @@
 /** Matches `app.json` splash / adaptive icon background. */
 export const SPLASH_BRAND_BG = "#5FB5FB";
 
-export const splashLogoSource = require("../../assets/splash.png") as number;
+/** Square mark with text — used for in-app branded loading (fills frame better than tall splash.png). */
+export const brandLogoSource = require("../../assets/icon.png") as number;
