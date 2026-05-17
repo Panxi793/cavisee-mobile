@@ -10,8 +10,6 @@
 
 Dental caries remains one of the most prevalent chronic diseases worldwide, and delayed detection is especially common in low-resource settings where access to dental professionals and diagnostic tools is limited. This study developed and evaluated a lightweight artificial intelligence approach for lesion detection and ICDAS-based severity assessment from smartphone intraoral photographs. Using a matched experimental design, YOLOv5s and YOLOv8s were trained on a re-annotated dataset with lesion classes mapped to ICDAS 1–6 and evaluated under the same training controls, input settings, and reporting thresholds. Internal validation showed that YOLOv5s outperformed YOLOv8s in aggregate detection metrics (precision 0.4249, recall 0.5079, F1 0.4627, mAP@0.5 0.3918, mAP@0.5:0.95 0.2108), leading to its nomination for external validation. Both models showed clinically meaningful ordinal behavior, with many errors occurring in adjacent severity classes rather than distant category jumps, and both preserved strong binary collapsed-severity stratification. External validation on 60 held-out images labeled by a mid-level dentist yielded lower lesion-level detection performance for the nominated YOLOv5s model (precision 0.2267, recall 0.2671, F1 0.2453) but retained substantial ordinal agreement among non-missed matches (quadratic weighted kappa 0.7140) and high binary collapsed-severity agreement (0.9009). Automated inference was markedly faster than manual expert annotation. Overall, the findings support the feasibility of ICDAS-oriented AI screening from smartphone images and position YOLOv5s as the stronger lightweight candidate under the tested conditions, while highlighting key limitations in severe-class sensitivity, class imbalance, and generalization across external clinical references.
 
-*Source: thesis manuscript abstract (ICDAS-based dental caries detection using YOLOv5s).*
-
 ---
 
 ## Features
@@ -82,18 +80,6 @@ Mobile App/
 ├── scripts/         # export, golden tests, PyTorch server
 ├── docs/SETUP.md    # detailed Android setup
 └── app.json         # Expo config (CaviSee)
-```
-
----
-
-## Publishing to GitHub
-
-After `git init` in this folder, create an empty repo on GitHub named e.g. `cavisee-mobile`, then:
-
-```powershell
-git remote add origin https://github.com/YOUR_USER/cavisee-mobile.git
-git branch -M main
-git push -u origin main
 ```
 
 ---
