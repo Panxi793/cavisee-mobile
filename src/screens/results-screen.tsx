@@ -13,24 +13,17 @@ import {
 
 import { CONF_THRES } from "../constants/config";
 import { ICDAS_CLASS_INDEX } from "../constants/icdas";
-import { yoloBucket, type ICDASPrediction, type RawDetectionRow } from "../inference/icdas-mapping";
+import {
+  bucketRangeLabel,
+  icdasCodeConfLabel,
+  yoloBucket,
+  type ICDASPrediction,
+} from "../inference/icdas-mapping";
+import { clusterWinningRawBoxes } from "../inference/spatial-cluster-predictions";
 import type { RootStackParamList } from "../navigation/types";
 import { xyxyToCoverLayoutRect } from "../utils/cover-box-layout";
 
 export type ResultsScreenProps = NativeStackScreenProps<RootStackParamList, "Results">;
-
-const bucketLabel = (b: ICDASPrediction["bucket"]): string => {
-  if (b === "mild") return "Mild (ICDAS 1–2)";
-  if (b === "moderate") return "Moderate (ICDAS 3–4)";
-  return "Severe (ICDAS 5–6)";
-};
-
-const clusterShortLabels = (classes: number[] | undefined): string | null => {
-  if (!classes || classes.length <= 1) return null;
-  return classes
-    .map((yc) => ICDAS_CLASS_INDEX[yc]?.shortLabel ?? `Class ${yc}`)
-    .join(" · ");
-};
 
 export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.ReactElement => {
   const { uri, predictions, modelError, rawBoxes, sourceImageWidth, sourceImageHeight } = route.params;
@@ -41,9 +34,10 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
   const overlayNaturalW = sourceImageWidth ?? naturalSize.w;
   const overlayNaturalH = sourceImageHeight ?? naturalSize.h;
 
-  const rawBoxesSortedForZ = useMemo(
-    () => [...rawBoxes].sort((a, b) => a.confidence - b.confidence),
-    [rawBoxes],
+  const displayBoxes = useMemo(() => clusterWinningRawBoxes(rawBoxes), [rawBoxes]);
+  const displayBoxesSortedForZ = useMemo(
+    () => [...displayBoxes].sort((a, b) => a.confidence - b.confidence),
+    [displayBoxes],
   );
 
   const info = modalClass !== null ? ICDAS_CLASS_INDEX[modalClass] : null;
@@ -54,8 +48,8 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
     <ScrollView contentContainerStyle={styles.root} accessibilityLabel="Results">
       <Text style={styles.h1}>Results</Text>
       <Text style={styles.lead}>
-        Chip labels group overlapping detections into one row per lesion region (IoU-based). Each outline on the photo
-        is still a single NMS box — tap it or a chip for short clinical context.
+        One label per lesion region: overlapping boxes keep only the highest-confidence class. Main group is ICDAS 1–2,
+        3–4, or 5–6; the specific code and score are shown below. Tap a box or chip for short clinical context.
       </Text>
 
       {modelError ? (
@@ -87,7 +81,7 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
         />
 
         {hasThumbMetrics
-          ? rawBoxesSortedForZ.map((row: RawDetectionRow, index: number) => {
+          ? displayBoxesSortedForZ.map((row, index) => {
               const meta = ICDAS_CLASS_INDEX[row.yoloClass];
               const borderColor = meta?.colorHex ?? "#94a3b8";
               const bucket = yoloBucket(row.yoloClass);
@@ -116,7 +110,7 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
                   accessibilityRole="button"
                   accessibilityLabel={
                     meta
-                      ? `${meta.shortLabel} on image, ${bucketLabel(bucket)}`
+                      ? `${icdasCodeConfLabel(meta.icdasCode, row.confidence)} on image, ${bucketRangeLabel(bucket)}`
                       : `YOLO class ${row.yoloClass} on image`
                   }
                 />
@@ -141,20 +135,17 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
         {predictions.map((p, chipIndex) => {
           const meta = ICDAS_CLASS_INDEX[p.yoloClass];
           if (!meta) return null;
-          const clusterLine = clusterShortLabels(p.spatialClusterClasses);
-          const a11yCluster = clusterLine ? `, same region as ${clusterLine}` : "";
+          const detailLine = icdasCodeConfLabel(p.icdasCode, p.confidence);
           return (
             <Pressable
               key={`chip-${chipIndex}-${p.yoloClass}`}
               onPress={() => setModalClass(p.yoloClass)}
               style={[styles.chip, { borderColor: meta.colorHex }]}
               accessibilityRole="button"
-              accessibilityLabel={`${meta.shortLabel}, ${bucketLabel(p.bucket)}, confidence ${p.confidence.toFixed(2)}${a11yCluster}`}
+              accessibilityLabel={`${bucketRangeLabel(p.bucket)}, ${detailLine}`}
             >
-              <Text style={[styles.chipTitle, { color: meta.colorHex }]}>{meta.shortLabel}</Text>
-              <Text style={styles.chipSub}>{bucketLabel(p.bucket)}</Text>
-              {clusterLine ? <Text style={styles.chipCluster}>Same region: {clusterLine}</Text> : null}
-              <Text style={styles.chipConf}>{(p.confidence * 100).toFixed(1)}% max conf.</Text>
+              <Text style={[styles.chipTitle, { color: meta.colorHex }]}>{bucketRangeLabel(p.bucket)}</Text>
+              <Text style={styles.chipSub}>{detailLine}</Text>
 
             </Pressable>
 
@@ -180,7 +171,7 @@ export const ResultsScreen = ({ navigation, route }: ResultsScreenProps): React.
             {info ? (
               <>
                 <Text style={[styles.modalTitle, { color: info.colorHex }]}>{info.detailTitle}</Text>
-                <Text style={styles.modalBucket}>{bucketLabel(info.severityBucket)}</Text>
+                <Text style={styles.modalBucket}>{bucketRangeLabel(info.severityBucket)}</Text>
                 {info.detailLines.map((line, i) => (
                   <Text key={i} style={styles.modalP}>
                     {line}
@@ -351,11 +342,7 @@ const styles = StyleSheet.create({
 
   chipTitle: { fontSize: 17, fontWeight: "700" },
 
-  chipSub: { color: "#cbd5e1", marginTop: 4, fontSize: 13 },
-
-  chipCluster: { color: "#94a3b8", marginTop: 6, fontSize: 12, lineHeight: 17 },
-
-  chipConf: { color: "#64748b", marginTop: 8, fontSize: 12 },
+  chipSub: { color: "#cbd5e1", marginTop: 6, fontSize: 14, fontWeight: "500" },
 
   newBtn: {
 

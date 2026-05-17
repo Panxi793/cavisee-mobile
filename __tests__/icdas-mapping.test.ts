@@ -1,5 +1,11 @@
 import type { RawDetectionRow } from "../src/inference/icdas-mapping";
-import { dedupeByClassMaxConfidence, yoloBucket, yoloToIcdasCode } from "../src/inference/icdas-mapping";
+import {
+  bucketRangeLabel,
+  dedupeByClassMaxConfidence,
+  icdasCodeConfLabel,
+  yoloBucket,
+  yoloToIcdasCode,
+} from "../src/inference/icdas-mapping";
 
 describe("icdas-mapping", () => {
   test("yoloToIcdasCode", () => {
@@ -8,6 +14,13 @@ describe("icdas-mapping", () => {
 
     expect(yoloToIcdasCode(5)).toBe(6);
 
+  });
+
+  test("bucketRangeLabel and icdasCodeConfLabel", () => {
+    expect(bucketRangeLabel("mild")).toBe("ICDAS 1–2");
+    expect(bucketRangeLabel("moderate")).toBe("ICDAS 3–4");
+    expect(bucketRangeLabel("severe")).toBe("ICDAS 5–6");
+    expect(icdasCodeConfLabel(6, 0.5)).toBe("ICDAS 6 conf 50.0%");
   });
 
   test("yoloBucket", () => {

@@ -12,11 +12,6 @@ export interface ICDASPrediction {
   icdasCode: number;
   bucket: SeverityBucket;
   confidence: number;
-  /**
-   * When several classes fire on the same spatial cluster, lists every YOLO class in that group
-   * (sorted by ICDAS code). Omitted when the cluster is a single class.
-   */
-  spatialClusterClasses?: number[];
 }
 
 export const yoloToIcdasCode = (cls: number): number => cls + 1;
@@ -26,6 +21,16 @@ export const yoloBucket = (cls: number): SeverityBucket => {
   if (cls <= 3) return "moderate";
   return "severe";
 };
+
+/** Collapsed triage group shown as the main chip title. */
+export const bucketRangeLabel = (bucket: SeverityBucket): string => {
+  if (bucket === "mild") return "ICDAS 1–2";
+  if (bucket === "moderate") return "ICDAS 3–4";
+  return "ICDAS 5–6";
+};
+
+export const icdasCodeConfLabel = (icdasCode: number, confidence: number): string =>
+  `ICDAS ${icdasCode} conf ${(confidence * 100).toFixed(1)}%`;
 
 /** Strongest box per YOLO class (used in tests); UI chips use spatial-cluster-predictions instead. */
 export const dedupeByClassMaxConfidence = (rows: RawDetectionRow[]): ICDASPrediction[] => {

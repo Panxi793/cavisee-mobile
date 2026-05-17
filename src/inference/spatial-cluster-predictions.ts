@@ -3,11 +3,7 @@ import { boxIou } from "../utils/box-iou";
 import type { ICDASPrediction, RawDetectionRow } from "./icdas-mapping";
 import { yoloBucket, yoloToIcdasCode } from "./icdas-mapping";
 
-/**
- * One results chip per spatial cluster: raw NMS rows that pairwise overlap (IoU) with any
- * member of the cluster are grouped. Primary label = highest-confidence row in the cluster.
- */
-export const predictionsFromSpatialClusters = (rows: RawDetectionRow[]): ICDASPrediction[] => {
+const buildSpatialClusters = (rows: RawDetectionRow[]): RawDetectionRow[][] => {
   const valid = rows.filter((r) => {
     const c = Math.round(r.yoloClass);
     return c >= 0 && c <= 5;
@@ -25,24 +21,30 @@ export const predictionsFromSpatialClusters = (rows: RawDetectionRow[]): ICDASPr
     }
     if (!placed) clusters.push([r]);
   }
+  return clusters;
+};
 
-  const chips: ICDASPrediction[] = clusters.map((cl) => {
-    const primary = cl.reduce((best, cur) => (cur.confidence > best.confidence ? cur : best), cl[0]!);
+const winnerPerCluster = (clusters: RawDetectionRow[][]): RawDetectionRow[] =>
+  clusters.map((cl) => cl.reduce((best, cur) => (cur.confidence > best.confidence ? cur : best), cl[0]!));
+
+/**
+ * One box per spatial cluster — highest-confidence detection only (losing overlaps dropped).
+ */
+export const clusterWinningRawBoxes = (rows: RawDetectionRow[]): RawDetectionRow[] =>
+  winnerPerCluster(buildSpatialClusters(rows));
+
+/**
+ * One chip per spatial cluster — label uses the same winning detection as {@link clusterWinningRawBoxes}.
+ */
+export const predictionsFromSpatialClusters = (rows: RawDetectionRow[]): ICDASPrediction[] => {
+  const chips: ICDASPrediction[] = clusterWinningRawBoxes(rows).map((primary) => {
     const c = Math.round(primary.yoloClass);
-    const classesSet = new Set<number>();
-    for (const x of cl) classesSet.add(Math.round(x.yoloClass));
-    const spatialClusterClasses = [...classesSet].sort((a, b) => yoloToIcdasCode(a) - yoloToIcdasCode(b));
-    const chip: ICDASPrediction = {
+    return {
       yoloClass: c,
       icdasCode: yoloToIcdasCode(c),
       bucket: yoloBucket(c),
       confidence: primary.confidence,
     };
-    if (spatialClusterClasses.length > 1) {
-      chip.spatialClusterClasses = spatialClusterClasses;
-    }
-    return chip;
   });
-
   return chips.sort((a, b) => a.icdasCode - b.icdasCode);
 };
