@@ -1,0 +1,8 @@
+{
+  "conf_thres": 0.2,
+  "iou_thres": 0.45,
+  "image_shape_hw": [800, 600],
+  "detections": [
+    { "xyxy": [10, 12, 50, 60], "conf": 0.71, "cls": 2 }
+  ]
+}

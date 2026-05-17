@@ -1,0 +1,52 @@
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Native projects (regenerate: npx expo prebuild)
+android/
+ios/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Logs & caches
+*.log
+npm-debug.log*
+.npm
+.metro-health-check*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Signing keys
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Model weights (export locally — see README)
+assets/model/*.tflite
+assets/model/*.pt
+assets/model/*.onnx
+
+# Python / local verify artifacts
+scripts/.export_verify_*.json
+scripts/golden-output.json
+__pycache__/
+*.pyc
+.venv/
+
+# Test / coverage
+coverage/
